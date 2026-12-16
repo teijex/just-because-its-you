@@ -6,6 +6,7 @@ import { Gavel, Scale } from "lucide-react";
 import { experience } from "@/content/experience";
 import AnimatedButton from "@/components/ui/AnimatedButton";
 import SecretSpark from "@/components/ui/SecretSpark";
+import { track } from "@/lib/track";
 import { cn } from "@/lib/utils";
 
 type Stage = "cover" | "statement" | "hearing" | "summary";
@@ -44,6 +45,11 @@ export default function RageBaitChapter({
 
   function plead(optionIndex: number) {
     setAnswers((prev) => prev.map((a, i) => (i === index ? optionIndex : a)));
+    track(
+      "plea",
+      `Charge ${charge.id}: ${charge.text}`,
+      charge.options[optionIndex].label
+    );
     setTimeout(() => {
       reactionRef.current?.scrollIntoView({
         behavior: reduce ? "auto" : "smooth",
@@ -361,4 +367,4 @@ export default function RageBaitChapter({
       </div>
     </section>
   );
-               }
+        }
