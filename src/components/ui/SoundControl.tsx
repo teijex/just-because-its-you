@@ -1,39 +1,22 @@
 "use client";
 
-import { useRef, useState } from "react";
 import { Volume2, VolumeX } from "lucide-react";
-import { useMedia } from "@/hooks/useMedia";
 import { cn } from "@/lib/utils";
 
-export default function SoundControl() {
-  const audioRef = useRef<HTMLAudioElement>(null);
-  const [playing, setPlaying] = useState(false);
-  const { audio: src } = useMedia();
+type Props = {
+  available: boolean;
+  playing: boolean;
+  onToggle: () => void;
+};
 
-  if (!src) return null;
-
-  async function toggle() {
-    const audio = audioRef.current;
-    if (!audio) return;
-    if (audio.paused) {
-      try {
-        await audio.play();
-        setPlaying(true);
-      } catch {
-        setPlaying(false);
-      }
-    } else {
-      audio.pause();
-      setPlaying(false);
-    }
-  }
+export default function SoundControl({ available, playing, onToggle }: Props) {
+  if (!available) return null;
 
   return (
     <div className="pointer-events-auto">
-      <audio ref={audioRef} src={src} loop preload="none" />
       <button
         type="button"
-        onClick={toggle}
+        onClick={onToggle}
         aria-pressed={playing}
         aria-label={playing ? "Mute music" : "Play music"}
         className={cn(
