@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { experience } from "@/content/experience";
+import { useMedia } from "@/hooks/useMedia";
 import AnimatedButton from "@/components/ui/AnimatedButton";
 import MessageCard from "@/components/ui/MessageCard";
 import PhotoPlaceholder from "@/components/ui/PhotoPlaceholder";
@@ -14,7 +15,7 @@ export default function AppreciationChapter({
   onComplete: () => void;
 }) {
   const { heading, hint, messages } = experience.appreciation;
-  const photos = experience.photos;
+  const { photos } = useMedia();
   const [revealed, setRevealed] = useState<number[]>([]);
 
   const allRevealed = revealed.length === messages.length;
@@ -108,4 +109,4 @@ export default function AppreciationChapter({
       </div>
     </section>
   );
-}
+                }
