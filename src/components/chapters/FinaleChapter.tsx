@@ -3,9 +3,11 @@
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { experience } from "@/content/experience";
+import { sharedNote } from "@/content/notice";
 import AnimatedButton from "@/components/ui/AnimatedButton";
 import FloatingHearts from "@/components/ui/FloatingHearts";
 import SecretSpark from "@/components/ui/SecretSpark";
+import { track } from "@/lib/track";
 
 type Answer = "yes" | "maybe" | null;
 
@@ -35,6 +37,11 @@ export default function FinaleChapter({
     const t = setTimeout(() => setClosing(true), 1800);
     return () => clearTimeout(t);
   }, [answer]);
+
+  function choose(value: "yes" | "maybe") {
+    setAnswer(value);
+    track("finale", f.question, value === "yes" ? f.yesLabel : f.maybeLabel);
+  }
 
   const reply = answer === "yes" ? f.yesReply : f.maybeReply;
 
@@ -95,10 +102,10 @@ export default function FinaleChapter({
 
             {!answer && (
               <div className="mt-6 flex flex-col gap-3">
-                <AnimatedButton onClick={() => setAnswer("yes")}>
+                <AnimatedButton onClick={() => choose("yes")}>
                   {f.yesLabel}
                 </AnimatedButton>
-                <AnimatedButton variant="light" onClick={() => setAnswer("maybe")}>
+                <AnimatedButton variant="light" onClick={() => choose("maybe")}>
                   {f.maybeLabel}
                 </AnimatedButton>
               </div>
@@ -137,7 +144,11 @@ export default function FinaleChapter({
             </div>
           </motion.div>
         )}
+
+        {step >= 2 && (
+          <p className="mt-8 text-xs text-wine/60">{sharedNote}</p>
+        )}
       </div>
     </section>
   );
-                      }
+          }
