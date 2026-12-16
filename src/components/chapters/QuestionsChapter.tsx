@@ -6,6 +6,7 @@ import { ArrowLeft } from "lucide-react";
 import { experience } from "@/content/experience";
 import AnimatedButton from "@/components/ui/AnimatedButton";
 import SecretSpark from "@/components/ui/SecretSpark";
+import { track } from "@/lib/track";
 import { cn } from "@/lib/utils";
 
 export default function QuestionsChapter({
@@ -37,6 +38,7 @@ export default function QuestionsChapter({
 
   function choose(optionIndex: number) {
     setAnswers((prev) => prev.map((a, i) => (i === index ? optionIndex : a)));
+    track("quiz", item.question, item.answers[optionIndex].label);
   }
 
   function next() {
@@ -212,4 +214,4 @@ export default function QuestionsChapter({
       </div>
     </section>
   );
-                      }
+               }
