@@ -9,13 +9,13 @@ export type Photo = {
   orientation: "portrait" | "landscape";
 };
 
-type State = { photos: Photo[]; audio: string };
+type State = { photos: Photo[]; audio: string; ready: boolean };
 
 let cache: State | null = null;
 let inflight: Promise<State> | null = null;
 
-function fallback(): State {
-  return { photos: experience.photos, audio: experience.audioPath };
+function fallback(ready: boolean): State {
+  return { photos: experience.photos, audio: experience.audioPath, ready };
 }
 
 function load(): Promise<State> {
@@ -29,19 +29,19 @@ function load(): Promise<State> {
             ? d.photos
             : experience.photos;
         const audio: string = d.audio?.src || experience.audioPath;
-        cache = { photos, audio };
+        cache = { photos, audio, ready: true };
         return cache;
       })
       .catch(() => {
         inflight = null;
-        return fallback();
+        return fallback(true);
       });
   }
   return inflight;
 }
 
 export function useMedia(): State {
-  const [state, setState] = useState<State>(fallback());
+  const [state, setState] = useState<State>(fallback(false));
 
   useEffect(() => {
     let active = true;
