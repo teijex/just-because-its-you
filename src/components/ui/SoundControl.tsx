@@ -2,13 +2,13 @@
 
 import { useRef, useState } from "react";
 import { Volume2, VolumeX } from "lucide-react";
-import { experience } from "@/content/experience";
+import { useMedia } from "@/hooks/useMedia";
 import { cn } from "@/lib/utils";
 
 export default function SoundControl() {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
-  const src = experience.audioPath;
+  const { audio: src } = useMedia();
 
   if (!src) return null;
 
