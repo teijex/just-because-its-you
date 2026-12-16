@@ -1,0 +1,122 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { Heart } from "lucide-react";
+import { experience } from "@/content/experience";
+import { useExperience } from "@/hooks/useExperience";
+import ProgressIndicator from "./ProgressIndicator";
+import ChapterNavigation from "./ChapterNavigation";
+import SoundControl from "@/components/ui/SoundControl";
+import WelcomeChapter from "@/components/chapters/WelcomeChapter";
+import AppreciationChapter from "@/components/chapters/AppreciationChapter";
+import RageBaitChapter from "@/components/chapters/RageBaitChapter";
+import QuestionsChapter from "@/components/chapters/QuestionsChapter";
+import LetterChapter from "@/components/chapters/LetterChapter";
+import FinaleChapter from "@/components/chapters/FinaleChapter";
+
+export default function ExperienceController() {
+  const total = experience.chapters.length;
+  const { current, unlocked, direction, goTo, next, prev, complete, restart } =
+    useExperience(total);
+  const [loaded, setLoaded] = useState(false);
+  const reduce = useReducedMotion();
+  const offset = reduce ? 0 : 36;
+
+  useEffect(() => {
+    const t = setTimeout(() => setLoaded(true), 900);
+    return () => clearTimeout(t);
+  }, []);
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [current]);
+
+  const variants = {
+    enter: (d: number) => ({ opacity: 0, x: d * offset }),
+    center: { opacity: 1, x: 0 },
+    exit: (d: number) => ({ opacity: 0, x: -d * offset }),
+  };
+
+  function renderChapter() {
+    switch (current) {
+      case 1:
+        return <WelcomeChapter onComplete={() => complete(1)} />;
+      case 2:
+        return <AppreciationChapter onComplete={() => complete(2)} />;
+      case 3:
+        return <RageBaitChapter onComplete={() => complete(3)} />;
+      case 4:
+        return <QuestionsChapter onComplete={() => complete(4)} />;
+      case 5:
+        return <LetterChapter onComplete={() => complete(5)} />;
+      case 6:
+        return <FinaleChapter onRestart={restart} onRevisit={() => goTo(2)} />;
+      default:
+        return null;
+    }
+  }
+
+  return (
+    <div className="relative min-h-dvh overflow-x-hidden">
+      <AnimatePresence>
+        {!loaded && (
+          <motion.div
+            key="loader"
+            role="status"
+            aria-label="Loading"
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.5 }}
+            className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-4 bg-blush px-6"
+          >
+            <motion.div
+              animate={{ scale: [1, 1.2, 1] }}
+              transition={{ duration: 1.1, repeat: Infinity }}
+            >
+              <Heart size={28} fill="currentColor" className="text-burgundy" />
+            </motion.div>
+            <p className="text-center font-display text-xs tracking-[0.2em] text-wine">
+              {experience.title}
+            </p>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {loaded && (
+        <>
+          <header className="pointer-events-none fixed inset-x-0 top-0 z-40 flex items-start gap-2 px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+            <ProgressIndicator
+              chapters={experience.chapters}
+              current={current}
+              unlocked={unlocked}
+              onSelect={goTo}
+            />
+            <SoundControl />
+          </header>
+
+          <AnimatePresence mode="wait" custom={direction}>
+            <motion.main
+              key={current}
+              custom={direction}
+              variants={variants}
+              initial="enter"
+              animate="center"
+              exit="exit"
+              transition={{ duration: 0.4, ease: "easeOut" }}
+            >
+              {renderChapter()}
+            </motion.main>
+          </AnimatePresence>
+
+          <ChapterNavigation
+            current={current}
+            unlocked={unlocked}
+            total={total}
+            onPrev={prev}
+            onNext={next}
+          />
+        </>
+      )}
+    </div>
+  );
+      }
