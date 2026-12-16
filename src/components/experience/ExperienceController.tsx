@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { Heart } from "lucide-react";
 import { experience } from "@/content/experience";
 import { useExperience } from "@/hooks/useExperience";
+import { useMedia } from "@/hooks/useMedia";
 import ProgressIndicator from "./ProgressIndicator";
 import ChapterNavigation from "./ChapterNavigation";
+import MusicGate from "./MusicGate";
 import SoundControl from "@/components/ui/SoundControl";
 import WelcomeChapter from "@/components/chapters/WelcomeChapter";
 import AppreciationChapter from "@/components/chapters/AppreciationChapter";
@@ -19,18 +21,58 @@ export default function ExperienceController() {
   const total = experience.chapters.length;
   const { current, unlocked, direction, goTo, next, prev, complete, restart } =
     useExperience(total);
-  const [loaded, setLoaded] = useState(false);
   const reduce = useReducedMotion();
   const offset = reduce ? 0 : 36;
 
+  const media = useMedia();
+  const audioSrc = media.audio;
+  const hasMusic = Boolean(audioSrc);
+
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const [playing, setPlaying] = useState(false);
+  const [started, setStarted] = useState(false);
+
+  const [timerDone, setTimerDone] = useState(false);
+  const [failsafe, setFailsafe] = useState(false);
+  const loaded = timerDone && (media.ready || failsafe);
+
   useEffect(() => {
-    const t = setTimeout(() => setLoaded(true), 900);
-    return () => clearTimeout(t);
+    const t = setTimeout(() => setTimerDone(true), 900);
+    const f = setTimeout(() => setFailsafe(true), 4000);
+    return () => {
+      clearTimeout(t);
+      clearTimeout(f);
+    };
   }, []);
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [current]);
+
+  async function tryPlay() {
+    const audio = audioRef.current;
+    if (!audio) return;
+    try {
+      await audio.play();
+    } catch {
+      // The browser refused. The music button stays available.
+    }
+  }
+
+  function chooseMusic(withMusic: boolean) {
+    setStarted(true);
+    if (withMusic) tryPlay();
+  }
+
+  function toggleMusic() {
+    const audio = audioRef.current;
+    if (!audio) return;
+    if (audio.paused) tryPlay();
+    else audio.pause();
+  }
+
+  const showGate = loaded && hasMusic && !started;
+  const showExperience = loaded && (!hasMusic || started);
 
   const variants = {
     enter: (d: number) => ({ opacity: 0, x: d * offset }),
@@ -59,6 +101,17 @@ export default function ExperienceController() {
 
   return (
     <div className="relative min-h-dvh overflow-x-hidden">
+      {hasMusic && (
+        <audio
+          ref={audioRef}
+          src={audioSrc}
+          loop
+          preload="auto"
+          onPlay={() => setPlaying(true)}
+          onPause={() => setPlaying(false)}
+        />
+      )}
+
       <AnimatePresence>
         {!loaded && (
           <motion.div
@@ -82,7 +135,9 @@ export default function ExperienceController() {
         )}
       </AnimatePresence>
 
-      {loaded && (
+      {showGate && <MusicGate onChoose={chooseMusic} />}
+
+      {showExperience && (
         <>
           <header className="pointer-events-none fixed inset-x-0 top-0 z-40 flex items-start gap-2 px-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
             <ProgressIndicator
@@ -91,7 +146,11 @@ export default function ExperienceController() {
               unlocked={unlocked}
               onSelect={goTo}
             />
-            <SoundControl />
+            <SoundControl
+              available={hasMusic}
+              playing={playing}
+              onToggle={toggleMusic}
+            />
           </header>
 
           <AnimatePresence mode="wait" custom={direction}>
@@ -119,4 +178,4 @@ export default function ExperienceController() {
       )}
     </div>
   );
-      }
+    }
